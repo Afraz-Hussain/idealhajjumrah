@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { Playfair_Display } from "next/font/google";
@@ -276,7 +276,9 @@ function nextMonths(count = 12) {
 function PackageModal({ pkg, onClose, whatsappNumber }) {
   const [travellers, setTravellers] = useState(2);
   const [month, setMonth] = useState("");
-  const months = useMemo(() => nextMonths(), []);
+  // Built in the browser only — `new Date()` can't run while Next.js prerenders the page
+  const [months, setMonths] = useState([]);
+  useEffect(() => setMonths(nextMonths()), []);
   const closeRef = useRef(null);
 
   useEffect(() => {

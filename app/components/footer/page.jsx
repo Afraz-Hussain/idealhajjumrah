@@ -233,7 +233,8 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 sm:flex-row">
-          <p className="text-sm text-white/45">© 2027 Ideal Hajj &amp; Umrah. All rights reserved.</p>
+          <p className="text-sm text-white/45">© 2027
+           Ideal Hajj &amp; Umrah. All rights reserved.</p>
           <button
             type="button"
             onClick={scrollTop}

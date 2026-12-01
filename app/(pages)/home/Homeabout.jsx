@@ -10,12 +10,7 @@ import {
 } from "lucide-react";
 
 /* ─── Stats ─────────────────────────────────────────── */
-const stats = [
-  { value: "10+", label: "Years of Service" },
-  { value: "5000+", label: "Happy Pilgrims" },
-  { value: "50+", label: "Packages Available" },
-  { value: "98%", label: "Satisfaction Rate" },
-];
+
 
 /* ─── Bullet points ──────────────────────────────────── */
 const highlights = [
@@ -28,7 +23,7 @@ const highlights = [
 
 export default function HomeAbout() {
   return (
-    <section className="relative overflow-hidden bg-[#FDFBF5] py-20 lg:py-28">
+    <section className="relative overflow-hidden bg-[#FDFBF5] py-10 lg:py-20">
       {/* ── subtle background pattern ── */}
       <div
         aria-hidden
@@ -158,24 +153,7 @@ export default function HomeAbout() {
           </div>
         </div>
 
-        {/* ═══ STATS ROW ════════════════════════════════════ */}
-        <div className="mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-[#E9E4D6] bg-[#E9E4D6] shadow-lg sm:grid-cols-4">
-          {stats.map(({ value, label }) => (
-            <div
-              key={label}
-              className="flex flex-col items-center justify-center bg-white px-6 py-8 text-center transition-colors hover:bg-[#006B43]/5"
-            >
-              <span
-                className="bg-gradient-to-r from-[#006B43] to-[#EEC74C] bg-clip-text text-3xl font-extrabold text-transparent sm:text-4xl"
-              >
-                {value}
-              </span>
-              <span className="mt-1 text-xs font-medium uppercase tracking-widest text-gray-500">
-                {label}
-              </span>
-            </div>
-          ))}
-        </div>
+       
 
       </div>
 

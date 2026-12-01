@@ -1,9 +1,26 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
-import Link from "next/link";
-import { Star, Moon, BedDouble, ArrowRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import {
+  Star,
+  Moon,
+  BedDouble,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Info,
+  X,
+} from "lucide-react";
+
+/* TODO: put your WhatsApp number here — country code first, no "+" or spaces (e.g. 447700900000) */
+const WHATSAPP_NUMBER = "447000000000";
+
+const whatsappLink = (pkg) =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    `Assalamu alaikum, I'm interested in the ${pkg.title} (£${pkg.price} per person). Please share more details.`
+  )}`;
 
 /* ─── Package Data ───────────────────────────────────── */
 const packages = [
@@ -17,7 +34,6 @@ const packages = [
     badgeColor: "bg-[#006B43]",
     makkah: { nights: 4, hotel: "Al Kiswa Towers Hotel" },
     madinah: { nights: 3, hotel: "Grand Zowar Hotel" },
-    href: "/packages/7-nights-3-star",
   },
   {
     id: 2,
@@ -30,7 +46,6 @@ const packages = [
     badgeTextColor: "text-gray-900",
     makkah: { nights: 6, hotel: "Al Kiswa Towers Hotel" },
     madinah: { nights: 4, hotel: "Grand Zowar Hotel" },
-    href: "/packages/10-nights-3-star",
   },
   {
     id: 3,
@@ -42,7 +57,6 @@ const packages = [
     badgeColor: "bg-[#006B43]",
     makkah: { nights: 4, hotel: "Emaar Andalusia Hotel" },
     madinah: { nights: 3, hotel: "ODST Madinah Hotel" },
-    href: "/packages/7-nights-4-star",
   },
   {
     id: 4,
@@ -54,7 +68,6 @@ const packages = [
     badgeColor: "bg-[#006B43]",
     makkah: { nights: 6, hotel: "Emaar Andalusia Hotel" },
     madinah: { nights: 4, hotel: "ODST Madinah Hotel" },
-    href: "/packages/10-nights-4-star",
   },
   {
     id: 5,
@@ -67,7 +80,6 @@ const packages = [
     badgeTextColor: "text-gray-900",
     makkah: { nights: 4, hotel: "Swissôtel Makkah" },
     madinah: { nights: 3, hotel: "Anwar Al Madinah Mövenpick" },
-    href: "/packages/7-nights-5-star",
   },
   {
     id: 6,
@@ -80,9 +92,16 @@ const packages = [
     badgeTextColor: "text-gray-900",
     makkah: { nights: 8, hotel: "Swissôtel Makkah" },
     madinah: { nights: 6, hotel: "Anwar Al Madinah Mövenpick" },
-    href: "/packages/14-nights-5-star",
   },
 ];
+
+function WhatsAppIcon({ className = "" }) {
+  return (
+    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
 
 /* ─── Star renderer ───────────────────────────────────── */
 function StarRating({ count }) {
@@ -101,7 +120,7 @@ function StarRating({ count }) {
 }
 
 /* ─── Single Package Card ────────────────────────────── */
-function PackageCard({ pkg }) {
+function PackageCard({ pkg, onOpen }) {
   const totalNights = pkg.makkah.nights + pkg.madinah.nights;
   const badgeText = pkg.badgeTextColor ?? "text-white";
 
@@ -139,7 +158,15 @@ function PackageCard({ pkg }) {
       {/* Body */}
       <div className="flex flex-1 flex-col p-5">
         <h3 className="mb-4 text-base font-bold leading-snug text-gray-900 sm:text-lg">
-          {pkg.title}
+          <button
+            type="button"
+            onClick={() => onOpen(pkg)}
+            aria-haspopup="dialog"
+            className="group/title inline-flex items-start gap-1.5 rounded-md text-left transition-colors hover:text-[#006B43] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006B43] focus-visible:ring-offset-2"
+          >
+            <span className="underline-offset-4 group-hover/title:underline">{pkg.title}</span>
+            <Info className="mt-1 h-4 w-4 shrink-0 text-[#006B43]/50 transition-colors group-hover/title:text-[#006B43]" />
+          </button>
         </h3>
 
         {/* nights pill */}
@@ -182,15 +209,150 @@ function PackageCard({ pkg }) {
         </div>
 
         {/* CTA */}
-        <Link
-          href={pkg.href}
-          className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-[#006B43] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#005535] hover:shadow-md group/btn"
+        <a
+          href={whatsappLink(pkg)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#1EBE5A] hover:shadow-md"
         >
-          Book Now
-          <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
-        </Link>
+          <WhatsAppIcon className="h-4 w-4" />
+          Contact Now on WhatsApp
+        </a>
       </div>
     </div>
+  );
+}
+
+/* ─── Package Details Popup ──────────────────────────── */
+function PackageModal({ pkg, onClose }) {
+  const closeRef = useRef(null);
+
+  useEffect(() => {
+    if (!pkg) return;
+    const lastFocused = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden"; // stop the page scrolling behind the popup
+    closeRef.current?.focus();
+
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      lastFocused?.focus?.(); // return focus to the heading that opened it
+    };
+  }, [pkg, onClose]);
+
+  if (!pkg) return null;
+
+  const totalNights = pkg.makkah.nights + pkg.madinah.nights;
+  const badgeText = pkg.badgeTextColor ?? "text-white";
+
+  return createPortal(
+    <div
+      className="pkg-backdrop fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pkg-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="pkg-panel relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-3xl"
+      >
+        {/* Image */}
+        <div className="relative h-48 sm:h-56">
+          <Image src={pkg.image} alt={pkg.title} fill sizes="(max-width:640px) 100vw, 512px" className="object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/20" />
+          <span className={`absolute left-5 top-5 rounded-full px-3 py-1 text-xs font-bold tracking-wide shadow ${pkg.badgeColor} ${badgeText}`}>
+            {pkg.badge}
+          </span>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-gray-800 shadow transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <div className="absolute bottom-4 left-5 flex items-center gap-2 rounded-xl bg-black/40 px-2.5 py-1.5 backdrop-blur-sm">
+            <StarRating count={pkg.stars} />
+            <span className="text-xs font-semibold text-white">{pkg.stars}-Star Hotels</span>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="p-6">
+          <h3 id="pkg-modal-title" className="text-xl font-bold leading-snug text-gray-900 sm:text-2xl">
+            {pkg.title}
+          </h3>
+
+          <div className="mt-3 flex items-baseline gap-1.5">
+            <span className="text-sm text-gray-500">From</span>
+            <span className="text-3xl font-extrabold text-[#006B43]">£{pkg.price}</span>
+            <span className="text-sm text-gray-500">per person</span>
+          </div>
+
+          {/* Nights */}
+          <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#006B43]/[0.06] px-4 py-3">
+            <Moon className="h-4 w-4 shrink-0 text-[#006B43]" />
+            <span className="text-sm font-semibold text-[#006B43]">{totalNights} Nights Total</span>
+            <span className="ml-auto text-sm text-gray-500">
+              {pkg.makkah.nights}N Makkah + {pkg.madinah.nights}N Madinah
+            </span>
+          </div>
+
+          {/* Hotels */}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#E9E4D6] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#006B43]">
+                Makkah · {pkg.makkah.nights} Nights
+              </p>
+              <p className="mt-1 font-semibold text-gray-900">{pkg.makkah.hotel}</p>
+            </div>
+            <div className="rounded-2xl border border-[#E9E4D6] p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#b8902a]">
+                Madinah · {pkg.madinah.nights} Nights
+              </p>
+              <p className="mt-1 font-semibold text-gray-900">{pkg.madinah.hotel}</p>
+            </div>
+          </div>
+
+          {/* Optional: add an `includes: [...]` array to a package to list what's included */}
+          {pkg.includes?.length > 0 && (
+            <ul className="mt-5 grid grid-cols-2 gap-2 text-sm text-gray-700">
+              {pkg.includes.map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#006B43]" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Action */}
+          <a
+            href={whatsappLink(pkg)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#1EBE5A]"
+          >
+            <WhatsAppIcon className="h-5 w-5" />
+            Contact Now on WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes pkgFade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes pkgUp { from { opacity: 0; transform: translateY(24px) scale(.98) } to { opacity: 1; transform: none } }
+        .pkg-backdrop { animation: pkgFade .2s ease-out both }
+        .pkg-panel { animation: pkgUp .3s cubic-bezier(.22,1,.36,1) both }
+        @media (prefers-reduced-motion: reduce) { .pkg-backdrop, .pkg-panel { animation: none } }
+      `}</style>
+    </div>,
+    document.body
   );
 }
 
@@ -199,21 +361,30 @@ export default function PackagesSection() {
   // On desktop show 3 at a time, on mobile 1 at a time
   // We track by "page" index (0-based)
   const DESKTOP_VISIBLE = 3;
-  const MOBILE_VISIBLE = 1;
 
   const [current, setCurrent] = useState(0);
-  const totalPages = {
-    desktop: packages.length - DESKTOP_VISIBLE + 1, // 0..3
-    mobile: packages.length,                         // 0..5
-  };
+  const [selected, setSelected] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  const openPackage = useCallback((pkg) => setSelected(pkg), []);
+  const closePackage = useCallback(() => setSelected(null), []);
+
+  // Matches Tailwind's `sm` breakpoint, where the layout switches from 1 card to the grid
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => {
+      setIsMobile(mq.matches);
+      // Going from 1 card to 3: don't leave the grid showing fewer than 3 cards
+      if (!mq.matches) setCurrent((c) => Math.min(c, packages.length - DESKTOP_VISIBLE));
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   const prev = () => setCurrent((c) => Math.max(0, c - 1));
-  const next = () => setCurrent((c) => Math.min(packages.length - 1, c + 1));
-
-  // Desktop: show packages[current], [current+1], [current+2]
-  const desktopPackages = packages.slice(current, current + DESKTOP_VISIBLE);
-  // Mobile: show packages[current] only
-  const mobilePackage = packages[current];
+  const next = () =>
+    setCurrent((c) => Math.min(isMobile ? packages.length - 1 : packages.length - DESKTOP_VISIBLE, c + 1));
 
   const canPrev = current > 0;
   const canNextDesktop = current < packages.length - DESKTOP_VISIBLE;
@@ -270,7 +441,7 @@ export default function PackagesSection() {
             </button>
             <button
               onClick={next}
-              disabled={typeof window !== "undefined" && window.innerWidth < 768 ? !canNextMobile : !canNextDesktop}
+              disabled={isMobile ? !canNextMobile : !canNextDesktop}
               aria-label="Next packages"
               className="flex h-11 w-11 items-center justify-center rounded-full border border-[#006B43] bg-[#006B43] text-white shadow-sm transition-all hover:bg-[#005535] disabled:cursor-not-allowed disabled:opacity-30"
             >
@@ -282,13 +453,13 @@ export default function PackagesSection() {
         {/* ── Desktop: 3 cards ── */}
         <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {packages.slice(current, current + DESKTOP_VISIBLE).map((pkg) => (
-            <PackageCard key={pkg.id} pkg={pkg} />
+            <PackageCard key={pkg.id} pkg={pkg} onOpen={openPackage} />
           ))}
         </div>
 
         {/* ── Mobile: 1 card ── */}
         <div className="sm:hidden">
-          <PackageCard pkg={packages[current]} />
+          <PackageCard pkg={packages[current]} onOpen={openPackage} />
           {/* dot indicators */}
           <div className="mt-6 flex items-center justify-center gap-2">
             {packages.map((_, i) => (
@@ -306,21 +477,9 @@ export default function PackagesSection() {
           </div>
         </div>
 
-        {/* ── Bottom CTA ── */}
-        <div className="mt-14 text-center">
-          <p className="mb-4 text-sm text-gray-500">
-            Looking for a custom package? We tailor every journey to your needs.
-          </p>
-          <Link
-            href="/packages"
-            className="inline-flex items-center gap-2 rounded-xl border-2 border-[#006B43] px-7 py-3 text-sm font-bold text-[#006B43] transition-all hover:bg-[#006B43] hover:text-white"
-          >
-            View All Packages
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
       </div>
+
+      <PackageModal pkg={selected} onClose={closePackage} />
     </section>
   );
 }

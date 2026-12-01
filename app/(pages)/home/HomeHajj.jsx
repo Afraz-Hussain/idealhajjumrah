@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, Sparkles, Star, Shield, ChevronDown } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, Star, Shield } from "lucide-react";
 
 /* ─── Data ─────────────────────────────────────────────── */
 const packages = [
@@ -240,35 +240,58 @@ function CardContent({ pkg, visible }) {
 /* ═══ MAIN EXPORT ════════════════════════════════════════ */
 export default function HajjPackages() {
   const sectionRef = useRef(null);
-  const [activeIndex, setActiveIndex] = useState(0); // 0 = pkg1, 1 = pkg2
+  const activeRef = useRef(0);
+  const lastY = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let frame = null;
+
+    const update = () => {
+      frame = null;
       const section = sectionRef.current;
       if (!section) return;
-      const rect = section.getBoundingClientRect();
-      const scrolled = -rect.top; // how far we've scrolled into the section
-      const vh = window.innerHeight;
 
-      // Each "slide" is one viewport height
-      // slide 0 = pkg1  (scrolled < vh)
-      // slide 1 = pkg2  (vh <= scrolled)
-      if (scrolled < vh * 0.5) {
-        setActiveIndex(0);
-      } else {
-        setActiveIndex(1);
+      const y = window.scrollY;
+      const goingDown = y >= lastY.current;
+      lastY.current = y;
+
+      const rect = section.getBoundingClientRect();
+      const range = section.offsetHeight - window.innerHeight; // scrollable distance inside the section
+      const progress = Math.min(Math.max(-rect.top / range, 0), 1); // 0 → 1
+      const pos = progress * (packages.length - 1); // 0 = first package, 1 = second, …
+
+      // Switch early in whichever direction the user is scrolling,
+      // so one scroll down or one scroll up is enough to change package.
+      const next = goingDown
+        ? Math.min(packages.length - 1, Math.floor(pos + 0.8))
+        : Math.max(0, Math.ceil(pos - 0.8));
+
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActiveIndex(next);
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => {
+      if (frame === null) frame = requestAnimationFrame(update);
+    };
+
+    lastY.current = window.scrollY;
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
     <>
-      {/* ── Scroll container: 2 screens tall (pkg1 + pkg2) ── */}
-      <div ref={sectionRef} style={{ height: "250vh" }} className="relative">
+      {/* ── Scroll container: one screen per package (no extra dead space) ── */}
+      <div ref={sectionRef} style={{ height: `${packages.length * 100}vh` }} className="relative">
 
         {/* Fixed viewport — stays in place while user scrolls */}
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#080f0a]">
@@ -293,128 +316,54 @@ export default function HajjPackages() {
             </div>
             {/* Progress dots */}
             <div className="flex items-center gap-2">
-              {["Intro", "Budget", "Elite"].map((label, i) => (
+              {packages.map((pkg, i) => (
                 <div
-                  key={label}
+                  key={pkg.id}
                   className="rounded-full transition-all duration-500"
                   style={{
-                    width: (activeIndex === i - 1) ? "24px" : "6px",
+                    width: activeIndex === i ? "24px" : "6px",
                     height: "6px",
-                    background: (activeIndex === i - 1) ? "#EEC74C" : "rgba(255,255,255,0.2)",
+                    background: activeIndex === i ? "#EEC74C" : "rgba(255,255,255,0.2)",
                   }}
                 />
               ))}
             </div>
           </div>
 
-          {/* ── INTRO SLIDE ── */}
-          <div
-            className="absolute inset-0 flex items-center justify-center"
-            style={{
-              perspective: "1200px",
-              pointerEvents: activeIndex === -1 ? "auto" : "none",
-              opacity: activeIndex === -1 ? 1 : 0,
-              transform: activeIndex === -1
-                ? "rotateX(0deg) translateY(0px)"
-                : "rotateX(25deg) translateY(-80px)",
-              transition: "transform 0.8s cubic-bezier(.22,1,.36,1), opacity 0.5s ease",
-            }}
-          >
-            <div className="text-center px-5">
-              <div className="mb-3 flex items-center justify-center gap-2">
-                <div className="h-px w-6 bg-gradient-to-r from-transparent to-[#EEC74C]" />
-                <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#EEC74C]">Sacred Journey</span>
-                <div className="h-px w-6 bg-gradient-to-l from-transparent to-[#EEC74C]" />
-              </div>
-              <h2 className="text-3xl font-black text-white sm:text-4xl lg:text-5xl">
-                Your{" "}
-                <span className="bg-gradient-to-r from-[#EEC74C] via-[#f5d070] to-[#EEC74C] bg-clip-text font-serif italic text-transparent">
-                  Pilgrimage
-                </span>{" "}
-                Awaits
-              </h2>
-              <p className="mx-auto mt-3 max-w-xs text-sm text-white/35">
-                Scroll to explore our Hajj packages
-              </p>
-              <div className="mt-6 flex justify-center">
-                <div className="flex flex-col items-center gap-1 text-white/20">
-                  <ChevronDown className="h-5 w-5 animate-bounce" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* ── PACKAGE 1 ── */}
-          <div
-            className="absolute inset-0"
-            style={{
-              perspective: "1200px",
-              pointerEvents: activeIndex === 0 ? "auto" : "none",
-            }}
-          >
+          {/* ── Packages ── */}
+          {packages.map((pkg, i) => (
             <div
+              key={pkg.id}
+              className="absolute inset-0"
               style={{
-                width: "100%",
-                height: "100%",
-                transition: "transform 0.8s cubic-bezier(.22,1,.36,1), opacity 0.5s ease",
-                transformStyle: "preserve-3d",
-                opacity: activeIndex === 0 ? 1 : 0,
-                transform: activeIndex === 0
-                  ? "rotateX(0deg) translateY(0px)"
-                  : activeIndex < 0
-                  ? "rotateX(-25deg) translateY(80px)"
-                  : "rotateX(25deg) translateY(-80px)",
+                perspective: "1200px",
+                pointerEvents: activeIndex === i ? "auto" : "none",
               }}
             >
-              <CardContent pkg={packages[0]} visible={activeIndex === 0} />
-            </div>
-          </div>
-
-          {/* ── PACKAGE 2 ── */}
-          <div
-            className="absolute inset-0"
-            style={{
-              perspective: "1200px",
-              pointerEvents: activeIndex === 1 ? "auto" : "none",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                transition: "transform 0.8s cubic-bezier(.22,1,.36,1), opacity 0.5s ease",
-                transformStyle: "preserve-3d",
-                opacity: activeIndex === 1 ? 1 : 0,
-                transform: activeIndex === 1
-                  ? "rotateX(0deg) translateY(0px)"
-                  : activeIndex < 1
-                  ? "rotateX(-25deg) translateY(80px)"
-                  : "rotateX(25deg) translateY(-80px)",
-              }}
-            >
-              <CardContent pkg={packages[1]} visible={activeIndex === 1} />
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── Trust strip (after scroll section) ── */}
-      <div className="bg-[#080f0a] border-t border-white/5 py-10">
-        <div className="mx-auto flex flex-wrap items-center justify-center gap-8 px-5 sm:gap-14">
-          {[
-            { icon: Shield, text: "ATOL Protected" },
-            { icon: CheckCircle2, text: "IATA Accredited" },
-            { icon: Star, text: "5,000+ Pilgrims" },
-            { icon: Sparkles, text: "Est. 2015" },
-          ].map(({ icon: Icon, text }) => (
-            <div key={text} className="flex items-center gap-2 text-white/25">
-              <Icon className="h-4 w-4 text-[#EEC74C]/40" />
-              <span className="text-xs font-bold uppercase tracking-widest">{text}</span>
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  transition: "transform 0.8s cubic-bezier(.22,1,.36,1), opacity 0.5s ease",
+                  transformStyle: "preserve-3d",
+                  opacity: activeIndex === i ? 1 : 0,
+                  transform:
+                    activeIndex === i
+                      ? "rotateX(0deg) translateY(0px)"
+                      : activeIndex < i
+                      ? "rotateX(-25deg) translateY(80px)"
+                      : "rotateX(25deg) translateY(-80px)",
+                }}
+              >
+                <CardContent pkg={pkg} visible={activeIndex === i} />
+              </div>
             </div>
           ))}
+
         </div>
       </div>
+
+    
     </>
   );
 }

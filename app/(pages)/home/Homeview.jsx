@@ -15,7 +15,7 @@ function Homeview() {
         <HajjPackages/>
         <Servicesec/>
       <WhyChooseUs/>
-      <CTASection/>
+      {/* <CTASection/> */}
       
     </div>
   )

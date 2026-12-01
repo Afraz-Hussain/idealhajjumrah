@@ -18,18 +18,21 @@ const WhatsAppIcon = ({ className = "h-5 w-5" }) => (
 );
 
 const umrahLinks = [
-  { label: "Umrah Packages", href: "#" },
-  { label: "Ramadan Umrah", href: "#" },
-  { label: "Family Umrah", href: "#" },
-  { label: "Group Umrah", href: "#" },
+  { label: "Umrah Packages", href: "/umrah" },
+  { label: "Ramadan Umrah", href: "/ramdanumrah" },
+  { label: "Easter Umrah", href: "/easterumrah" },
+  { label: "October Package", href: "/octoberpackage" },
+  { label: "November Package", href: "/novemberpackage" },
+   { label: "December Package", href: "/decemberpackage" },
+      { label: "February Package", href: "/februarypackage" },
 ];
 
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "About", href: "#" },
-  { label: "Hajj 2027", href: "#" },
+  { label: "About", href: "/about" },
+  { label: "Hajj 2027", href: "hajj" },
   { label: "Umrah", href: "#", dropdown: umrahLinks },
-  { label: "Contact", href: "#" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Header() {
